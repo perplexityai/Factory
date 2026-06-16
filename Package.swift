@@ -18,6 +18,15 @@ let package = Package(
             name: "FactoryKit",
             targets: ["FactoryKit"]
         ),
+        // Dynamically-linked variant of the FactoryKit module. Consumers that link this product
+        // instead of `FactoryKit` share a single FactoryKit copy (one `Container.shared`) across
+        // all frameworks, avoiding the duplicate-container problem that occurs when the static
+        // `FactoryKit` product is linked into multiple dynamic frameworks.
+        .library(
+            name: "FactoryKitDynamic",
+            type: .dynamic,
+            targets: ["FactoryKit"]
+        ),
         .library(
             name: "Factory",
             targets: ["Factory"]
