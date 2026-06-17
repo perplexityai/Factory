@@ -1,0 +1,62 @@
+name: Publish FactoryKit Binary
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Git tag and release name for the published binary artifact
+        required: true
+        type: string
+      xcode_version:
+        description: Exact Xcode version used to build the artifact
+        required: true
+        default: "26.3"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Select Xcode version
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: ${{ inputs.xcode_version }}
+
+      - name: Build FactoryKit XCFramework
+        id: build
+        run: |
+          Scripts/build_factorykit_xcframework.sh \
+            --output-dir "$RUNNER_TEMP/factorykit-binary" \
+            --artifact-name "FactoryKit-xcode${{ inputs.xcode_version }}.xcframework"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: factorykit-xcode${{ inputs.xcode_version }}
+          path: |
+            ${{ steps.build.outputs.zip_path }}
+            ${{ steps.build.outputs.sha256_path }}
+
+      - name: Publish GitHub release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          target_commitish: ${{ github.sha }}
+          files: |
+            ${{ steps.build.outputs.zip_path }}
+            ${{ steps.build.outputs.sha256_path }}
+          body: |
+            FactoryKit binary artifact built from `${{ github.sha }}`.
+
+            Xcode: `${{ steps.build.outputs.xcode_version }}`
+            Swift: `${{ steps.build.outputs.swift_version }}`
+            SHA256: `${{ steps.build.outputs.sha256 }}`
